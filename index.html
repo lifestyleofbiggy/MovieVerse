@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MovieVerse – Movie Finder</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      background: #050510;
+      color: white;
+      overflow-x: hidden;
+    }
+
+    /* ===== NAVBAR ===== */
+    nav {
+      width: 100%;
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: fixed;
+      top: 0;
+      z-index: 10;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+    }
+    nav h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(45deg, #ff006a, #00c3ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* ===== HERO SECTION ===== */
+    .hero {
+      margin-top: 80px;
+      width: 100%;
+      height: 60vh;
+      background: url("https://image.tmdb.org/t/p/original/8Y43POKjjKDGI9MH89NW0NAzzp8.jpg") center/cover no-repeat;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.6);
+    }
+    .hero-content {
+      position: relative;
+      text-align: center;
+      z-index: 2;
+    }
+    .hero-content h2 {
+      font-size: 3rem;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .hero-content p {
+      opacity: 0.9;
+      font-size: 1.2rem;
+      margin-bottom: 25px;
+    }
+
+    /* SEARCH BAR */
+    .search-box {
+      display: flex;
+      width: 90%;
+      max-width: 550px;
+      margin: auto;
+      gap: 10px;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      font-size: 1rem;
+    }
+    .search-box button {
+      background: linear-gradient(45deg, #ff006a, #ff4ba8);
+      border: none;
+      padding: 12px 20px;
+      color: white;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.3s;
+    }
+    .search-box button:hover {
+      transform: scale(1.07);
+    }
+
+    /* ===== RESULTS GRID ===== */
+    h3.section-title {
+      margin: 40px 20px 10px;
+      font-size: 1.8rem;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .card {
+      background: #11111c;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: 0.3s;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .card:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 0 20px rgba(255,255,255,0.15);
+    }
+    .card img {
+      width: 100%;
+      height: 260px;
+      object-fit: cover;
+    }
+    .card-title {
+      padding: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .hero-content h2 { font-size: 2.2rem; }
+      nav { padding: 15px 20px; }
+      .results-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+      .card img { height: 220px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- NAVBAR -->
+  <nav>
+    <h1>MovieVerse</h1>
+  </nav>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-content">
+      <h2>Discover Movies Instantly</h2>
+      <p>Search millions of movies using Trakt + TMDB posters.</p>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search movies..." />
+        <button id="searchBtn">Search</button>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="section-title">🔥 Results</h3>
+
+  <div id="results" class="results-grid"></div>
+
+  <script>
+    const traktKey = "ab8e2cb74c1b2fc8e9122105110ac79c2ae9b189e716182faf408a96d237e212";
+    const tmdbKey = "179619db3dbf92b34d794c3093a89eb0";
+
+    const resultsDiv = document.getElementById("results");
+    const searchBtn = document.getElementById("searchBtn");
+    const searchInput = document.getElementById("searchInput");
+
+    searchBtn.addEventListener("click", searchMovies);
+
+    async function searchMovies() {
+      const query = searchInput.value.trim();
+      if (!query) return alert("Enter a movie name!");
+
+      resultsDiv.innerHTML = "<p>Loading...</p>";
+
+      try {
+        const response = await fetch(
+          `https://api.trakt.tv/search/movie?query=${encodeURIComponent(query)}`,
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "trakt-api-version": "2",
+              "trakt-api-key": traktKey,
+            },
+          }
+        );
+
+        const data = await response.json();
+        resultsDiv.innerHTML = "";
+
+        if (!data.length) {
+          resultsDiv.innerHTML = "<p>No movies found 😕</p>";
+          return;
+        }
+
+        data.forEach(async (item) => {
+          const movie = item.movie;
+          const card = document.createElement("div");
+          card.classList.add("card");
+
+          let posterUrl = "https://via.placeholder.com/300x450?text=No+Image";
+
+          if (movie.ids.tmdb) {
+            try {
+              const tmdbRes = await fetch(
+                `https://corsproxy.io/?https://api.themoviedb.org/3/movie/${movie.ids.tmdb}?api_key=${tmdbKey}`
+              );
+              const tmdbData = await tmdbRes.json();
+
+              if (tmdbData.poster_path) {
+                posterUrl = `https://image.tmdb.org/t/p/w500${tmdbData.poster_path}`;
+              }
+            } catch (e) {}
+          }
+
+          card.innerHTML = `
+            <img src="${posterUrl}" alt="${movie.title}">
+            <div class="card-title">${movie.title} (${movie.year || "N/A"})</div>
+          `;
+
+          resultsDiv.appendChild(card);
+        });
+      } catch (err) {
+        resultsDiv.innerHTML = "<p>Something went wrong ⚡</p>";
+      }
+    }
+  </script>
+
+</body>
+</html>
